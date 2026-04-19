@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>ATMOS — Оденься по погоде</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200;300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+
+  <style>
+    :root {
+      --primary:   #00daf3;
+      --secondary: #66d9cc;
+      --bg:        #0c1518;
+      --surface:   rgba(24,33,36,0.4);
+      --border:    rgba(60,74,70,0.2);
+      --text:      #dae4e8;
+      --text-muted:#bbcac4;
+      --outline:   #85948f;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      background-color: var(--bg);
+      background-image: radial-gradient(circle at 50% -20%, #00454e 0%, #0c1518 70%);
+      font-family: 'Manrope', sans-serif;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    .glass-card {
+      background: var(--surface);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--border);
+      border-radius: 1.5rem;
+    }
+
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+      vertical-align: middle;
+    }
+
+    /* ── Шапка ── */
+    .atmos-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(12,21,24,0.75);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-bottom: 1px solid rgba(60,74,70,0.15);
+      box-shadow: 0 0 30px rgba(0,218,243,0.05);
+      padding: 14px 0;
+    }
+    .atmos-brand {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.05em;
+      color: var(--primary);
+      text-decoration: none;
+    }
+    .header-nav a {
+      color: var(--outline);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+    .header-nav a:hover,
+    .header-nav a.active { color: var(--primary); font-weight: 700; }
+
+    /* ── Карусель ── */
+    #arcCarousel {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      overflow: visible;
+      cursor: grab;
+      user-select: none;
+      flex-shrink: 0;
+    }
+    #arcCarousel:active { cursor: grabbing; }
+
+    /* ── Логотип в центре карусели ── */
+    #arcLogo {
+      position: absolute;
+      top: 43%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      pointer-events: none;
+      z-index: 10;
+      width: 480px;
+    }
+    #arcLogo .arc-search { pointer-events: all; width: 360px; margin: 18px auto 0; }
+
+    .logo-brand {
+      font-size: 2.6rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--primary);
+      line-height: 1;
+    }
+    .logo-sub {
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--outline);
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
+
+    /* Часы */
+    #indexClock {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: 0.05em;
+      margin: 10px 0 4px;
+    }
+
+    /* Подсказка */
+    .logo-hint {
+      font-size: 0.55rem;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--outline);
+      opacity: 0.5;
+      margin-top: 14px;
+    }
+
+    /* ── Поиск ── */
+    .search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      background: rgba(12,21,24,0.5);
+      border: 1px solid rgba(0,218,243,0.25);
+      border-radius: 9999px;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+    .search-wrap:focus-within { border-color: var(--primary); }
+    .search-wrap .s-icon {
+      padding: 0 10px 0 16px;
+      color: var(--outline);
+      flex-shrink: 0;
+    }
+    .search-wrap input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-family: 'Manrope', sans-serif;
+      font-size: 0.88rem;
+      padding: 11px 14px 11px 0;
+      outline: none;
+    }
+    .search-wrap input::placeholder { color: var(--outline); }
+
+    /* Выпадающий список */
+    #searchDropdown {
+      display: none;
+      position: absolute;
+      top: calc(100% + 10px);
+      left: 0; right: 0;
+      background: rgba(12,21,24,0.97);
+      backdrop-filter: blur(24px);
+      border: 1px solid rgba(0,218,243,0.2);
+      border-radius: 1rem;
+      overflow: hidden;
+      z-index: 200;
+      box-shadow: 0 16px 48px rgba(0,0,0,0.5);
+    }
+
+    /* ── Карточки городов ── */
+    .arc-card {
+      position: absolute;
+      width: 180px;
+      will-change: transform, opacity;
+      transition: opacity 0.15s ease;
+    }
+
+    .city-card {
+      background: var(--surface);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--border);
+      border-radius: 1.25rem;
+      cursor: pointer;
+      transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+      text-align: center;
+      padding: 20px 14px;
+      text-decoration: none;
+      display: block;
+    }
+    .city-card:hover {
+      border-color: rgba(0,218,243,0.35);
+      transform: scale(1.05);
+      box-shadow: 0 8px 32px rgba(0,218,243,0.12);
+    }
+    .city-svg svg { width: 64px; height: 64px; opacity: 0.85; transition: opacity 0.2s; }
+    .city-card:hover .city-svg svg { opacity: 1; }
+    .city-name {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-top: 10px;
+    }
+
+    /* ── Мобильная навигация ── */
+    .mobile-nav-a {
+      display: none;
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 200;
+      background: rgba(12,21,24,0.6);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-radius: 9999px;
+      border: 1px solid rgba(60,74,70,0.2);
+      padding: 8px 16px;
+      gap: 4px;
+      box-shadow: 0 16px 48px rgba(0,218,243,0.1);
+    }
+    @media (max-width: 767px) { .mobile-nav-a { display: flex; } }
+    .mobile-nav-a a {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 10px 14px;
+      border-radius: 9999px;
+      color: #64748b;
+      text-decoration: none;
+      font-size: 0.5rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      transition: all 0.2s;
+    }
+    .mobile-nav-a a.active { background: rgba(0,218,243,0.1); color: var(--primary); }
+    .mobile-nav-a a:hover:not(.active) { background: rgba(0,218,243,0.05); color: var(--text-muted); }
+
+    /* ── Лоадер ── */
+    #loading-overlay {
+      position: fixed; inset: 0;
+      background: var(--bg);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 9999; opacity: 0; pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    #loading-overlay.visible { opacity: 1; pointer-events: all; }
+    .loader { transform: scale(1.4); }
+    .loader #cloud { width: 100px; height: 100px; }
+    .loader #cloud rect { fill: #00daf3; }
+    .loader #cloud g:nth-child(3) {
+      transform-origin: 50% 72.8938%; fill: #66d9cc;
+      filter: drop-shadow(0 0 8px rgba(0,218,243,0.5));
+      animation: rot 1s linear infinite;
+    }
+    .loader #shapes g g circle { animation: cld 2s linear infinite; }
+    .loader #shapes g g circle:nth-child(2) { animation-delay: calc(2s / -3); }
+    .loader #shapes g g circle:nth-child(3) { animation-delay: calc(2s / -1.5); }
+    .loader svg #lines g line {
+      stroke-width: 5; transform-origin: 50% 50%; rotate: -65deg;
+      animation: lns .75s linear infinite;
+    }
+    @keyframes rot  { to { transform: rotate(360deg); } }
+    @keyframes lns  { 0% { transform: translateY(-10px); } 100% { transform: translateY(8px); } }
+    @keyframes cld  { 0% { cx: 20; cy: 60; r: 15; } 50% { cx: 50; cy: 45; r: 20; } 100% { cx: 80; cy: 60; r: 15; } }
+
+    footer {
+      border-top: 1px solid rgba(60,74,70,0.2);
+      color: var(--outline);
+      padding: 16px 0;
+      text-align: center;
+      font-size: 0.78rem;
+    }
+    footer a { color: var(--outline); text-decoration: none; transition: color 0.2s; }
+    footer a:hover { color: var(--text-muted); }
+  </style>
+</head>
+<body>
+
+<!-- Лоадер -->
+<div id="loading-overlay">
+  <div class="loader">
+    <svg id="cloud" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+      <defs>
+        <filter id="roundness"><feGaussianBlur in="SourceGraphic" stdDeviation="1.5"/><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 20 -10"/></filter>
+        <mask id="shapes"><g fill="white"><polygon points="50 37.5 80 75 20 75 50 37.5"/><circle cx="20" cy="60" r="15"/><circle cx="80" cy="60" r="15"/><g><circle cx="20" cy="60" r="15"/><circle cx="20" cy="60" r="15"/><circle cx="20" cy="60" r="15"/></g></g></mask>
+        <mask id="clipping" clipPathUnits="userSpaceOnUse"><g id="lines" filter="url(#roundness)"><g mask="url(#shapes)" stroke="white">
+          <line x1="-50" y1="-40" x2="150" y2="-40"/><line x1="-50" y1="-31" x2="150" y2="-31"/><line x1="-50" y1="-22" x2="150" y2="-22"/>
+          <line x1="-50" y1="-13" x2="150" y2="-13"/><line x1="-50" y1="-4"  x2="150" y2="-4"/> <line x1="-50" y1="5"   x2="150" y2="5"/>
+          <line x1="-50" y1="14"  x2="150" y2="14"/> <line x1="-50" y1="23"  x2="150" y2="23"/> <line x1="-50" y1="32"  x2="150" y2="32"/>
+          <line x1="-50" y1="41"  x2="150" y2="41"/> <line x1="-50" y1="50"  x2="150" y2="50"/> <line x1="-50" y1="59"  x2="150" y2="59"/>
+          <line x1="-50" y1="68"  x2="150" y2="68"/> <line x1="-50" y1="77"  x2="150" y2="77"/> <line x1="-50" y1="86"  x2="150" y2="86"/>
+          <line x1="-50" y1="95"  x2="150" y2="95"/> <line x1="-50" y1="104" x2="150" y2="104"/><line x1="-50" y1="113" x2="150" y2="113"/>
+          <line x1="-50" y1="122" x2="150" y2="122"/><line x1="-50" y1="131" x2="150" y2="131"/><line x1="-50" y1="140" x2="150" y2="140"/>
+        </g></g></mask>
+      </defs>
+      <rect x="0" y="0" width="100" height="100" mask="url(#clipping)"/>
+    </svg>
+  </div>
+</div>
+
+<main style="flex:1;position:relative">
+  <div id="arcCarousel">
+
+    <!-- Центральный логотип + поиск -->
+    <div id="arcLogo">
+      <div class="logo-brand">Оденься по погоде</div>
+      <div class="logo-sub">Погода · Одежда · Время</div>
+      <div id="indexClock">--:--</div>
+      <div class="logo-hint">↕ колесо мыши для прокрутки</div>
+
+      <div class="arc-search" style="position:relative">
+        <div class="search-wrap">
+          <span class="s-icon">
+            <span class="material-symbols-outlined" style="font-size:18px">search</span>
+          </span>
+          <input type="text" id="searchInput" placeholder="Поиск города…" autocomplete="off"/>
+        </div>
+        <div id="searchDropdown"></div>
+      </div>
+    </div>
+
+    {% set city_svgs = {
+
+'Москва': '<svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="12" y="52" width="56" height="4" rx="2" fill="rgba(0,218,243,0.15)" stroke="#00daf3" stroke-width="1.2"/>
+  <rect x="31" y="28" width="18" height="24" rx="2" fill="rgba(0,218,243,0.08)" stroke="#00daf3" stroke-width="1.3"/>
+  <polygon points="40,10 27,28 53,28" fill="rgba(0,218,243,0.15)" stroke="#00daf3" stroke-width="1.3" stroke-linejoin="round"/>
+  <polygon points="40,4 41.5,8.5 46,8.5 42.5,11 44,15.5 40,13 36,15.5 37.5,11 34,8.5 38.5,8.5" fill="#f59e0b"/>
+  <rect x="37" y="34" width="6" height="7" rx="1" fill="rgba(0,218,243,0.25)" stroke="#00daf3" stroke-width="1"/>
+  <rect x="16" y="40" width="12" height="12" rx="1" fill="rgba(0,218,243,0.06)" stroke="#00daf3" stroke-width="1"/>
+  <polygon points="22,30 16,40 28,40" fill="rgba(0,218,243,0.1)" stroke="#00daf3" stroke-width="1" stroke-linejoin="round"/>
+  <rect x="52" y="40" width="12" height="12" rx="1" fill="rgba(0,218,243,0.06)" stroke="#00daf3" stroke-width="1"/>
+  <polygon points="58,30 52,40 64,40" fill="rgba(0,218,243,0.1)" stroke="#00daf3" stroke-width="1" stroke-linejoin="round"/>
+</svg>',
+
+'Санкт-Петербург': '<svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M8 62 Q20 57 32 62 Q44 67 56 62 Q68 57 72 62 L72 72 L8 72Z" fill="rgba(0,218,243,0.1)" stroke="#00daf3" stroke-width="1.2"/>
+  <rect x="14" y="44" width="52" height="18" rx="2" fill="rgba(0,218,243,0.06)" stroke="#00daf3" stroke-width="1.2"/>
+  <rect x="20" y="36" width="4" height="26" rx="1" fill="rgba(0,218,243,0.12)" stroke="#00daf3" stroke-width="1"/>
+  <rect x="30" y="36" width="4" height="26" rx="1" fill="rgba(0,218,243,0.12)" stroke="#00daf3" stroke-width="1"/>
+  <rect x="46" y="36" width="4" height="26" rx="1" fill="rgba(0,218,243,0.12)" stroke="#00daf3" stroke-width="1"/>
+  <rect x="56" y="36" width="4" height="26" rx="1" fill="rgba(0,218,243,0.12)" stroke="#00daf3" stroke-width="1"/>
+  <polygon points="40,18 10,36 70,36" fill="rgba(0,218,243,0.08)" stroke="#00daf3" stroke-width="1.2" stroke-linejoin="round"/>
+  <line x1="40" y1="4" x2="40" y2="18" stroke="#00daf3" stroke-width="1.5"/>
+  <polygon points="40,4 37,10 43,10" fill="#00daf3"/>
+</svg>',
+
+'Новосибирск': '<svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M4 52 Q20 46 40 52 Q60 58 76 52 L76 68 L4 68Z" fill="rgba(0,218,243,0.08)" stroke="#00daf3" stroke-width="1"/>
+  <path d="M8 52 Q40 14 72 52" stroke="#00daf3" stroke-width="2" fill="none"/>
+  <line x1="8" y1="52" x2="72" y2="52" stroke="#00daf3" stroke-width="2.5"/>
+  <line x1="20" y1="52" x2="23" y2="32" stroke="rgba(0,218,243,0.4)" stroke-width="1"/>
+  <line x1="30" y1="52" x2="31" y2="22" stroke="rgba(0,218,243,0.4)" stroke-width="1"/>
+  <line x1="40" y1="52" x2="40" y2="18" stroke="rgba(0,218,243,0.4)" stroke-width="1"/>
+  <line x1="50" y1="52" x2="49" y2="22" stroke="rgba(0,218,243,0.4)" stroke-width="1"/>
+  <line x1="60" y1="52" x2="57" y2="32" stroke="rgba(0,218,243,0.4)" stroke-width="1"/>
+  <rect x="6" y="50" width="5" height="14" rx="1" fill="rgba(0,218,243,0.18)" stroke="#00daf3" stroke-width="1"/>
+  <rect x="69" y="50" width="5" height="14" rx="1" fill="rgba(0,218,243,0.18)" stroke="#00daf3" stroke-width="1"/>
+</svg>',
+
+'Екатеринбург': '<svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="40" cy="40" r="16" fill="rgba(0,218,243,0.06)" stroke="#00daf3" stroke-width="1.5"/>
+  <circle cx="40" cy="40" r="7" fill="rgba(0,218,243,0.12)" stroke="#00daf3" stroke-width="1.5"/>
+  <rect x="37" y="18" width="6" height="8" rx="2" fill="rgba(0,218,243,0.18)" stroke="#00daf3" stroke-width="1.2" transform="rotate(0 40 40)"/>
+  <rect x="37" y="18" width="6" height="8" rx="2" fill="rgba(0,218,243,0.18)" stroke="#00daf3" stroke-width="1.2" transform="rotate(45 40 40)"/>
+  <rect x="37" y="18" width="6" height="8" rx="2" fill="rgba(0,218,243,0.18)" stroke="#00daf3" stroke-width="1.2" transform="rotate(90 40 40)"/>
+  <rect x="37" y="18" width="6" height="8" rx="2" fill="rgba(0,218,243,0.18)" stroke="#00daf3" stroke-width="1.2" transform="rotate(135 40 40)"/>
+  <rect x="37" y="18" width="6" height="8" rx="2" fill="rgba(0,218,243,0.18)" stroke="#00daf3" stroke-width="1.2" transform="rotate(180 40 40)"/>
+  <rect x="37" y="18" width="6" height="8" rx="2" fill="rgba(0,218,243,0.18)" stroke="#00daf3" stroke-width="1.2" transform="rotate(225 40 40)"/>
+  <rect x="37" y="18" width="6" height="8" rx="2" fill="rgba(0,218,243,0.18)" stroke="#00daf3" stroke-width="1.2" transform="rotate(270 40 40)"/>
+  <rect x="37" y="18" width="6" height="8" rx="2" fill="rgba(0,218,243,0.18)" stroke="#00daf3" stroke-width="1.2" transform="rotate(315 40 40)"/>
+</svg>',
+
+'Красноярск': '<svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="4" y="60" width="72" height="8" rx="3" fill="rgba(0,218,243,0.12)" stroke="#00daf3" stroke-width="1"/>
+  <polygon points="40,8 25,34 55,34" fill="rgba(0,218,243,0.18)" stroke="#00daf3" stroke-width="1.3" stroke-linejoin="round"/>
+  <polygon points="40,20 22,44 58,44" fill="rgba(0,218,243,0.15)" stroke="#00daf3" stroke-width="1.3" stroke-linejoin="round"/>
+  <polygon points="40,32 18,56 62,56" fill="rgba(0,218,243,0.12)" stroke="#00daf3" stroke-width="1.3" stroke-linejoin="round"/>
+  <rect x="37" y="56" width="6" height="8" rx="1" fill="rgba(0,218,243,0.18)" stroke="#00daf3" stroke-width="1"/>
+  <circle cx="40" cy="9" r="3" fill="rgba(255,255,255,0.4)"/>
+</svg>',
+
+'Иркутск': '<svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M4 62 Q20 58 40 62 Q60 66 76 62 L76 74 L4 74Z" fill="rgba(0,218,243,0.08)" stroke="#00daf3" stroke-width="1"/>
+  <polygon points="4,62 28,34 52,62" fill="rgba(0,218,243,0.08)" stroke="#00daf3" stroke-width="1.3" stroke-linejoin="round"/>
+  <polygon points="28,62 52,18 76,62" fill="rgba(0,218,243,0.11)" stroke="#00daf3" stroke-width="1.3" stroke-linejoin="round"/>
+  <polygon points="28,34 22,46 34,46" fill="rgba(255,255,255,0.4)"/>
+  <polygon points="52,18 44,32 60,32" fill="rgba(255,255,255,0.4)"/>
+</svg>',
+
+'Якутск': '<svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <line x1="40" y1="10" x2="40" y2="70" stroke="#00daf3" stroke-width="2"/>
+  <line x1="10" y1="40" x2="70" y2="40" stroke="#00daf3" stroke-width="2"/>
+  <line x1="18" y1="18" x2="62" y2="62" stroke="#00daf3" stroke-width="2"/>
+  <line x1="62" y1="18" x2="18" y2="62" stroke="#00daf3" stroke-width="2"/>
+  <circle cx="40" cy="40" r="5" fill="rgba(0,218,243,0.3)" stroke="#00daf3" stroke-width="1.5"/>
+  <circle cx="40" cy="16" r="2.5" fill="rgba(0,218,243,0.5)"/>
+  <circle cx="40" cy="64" r="2.5" fill="rgba(0,218,243,0.5)"/>
+  <circle cx="16" cy="40" r="2.5" fill="rgba(0,218,243,0.5)"/>
+  <circle cx="64" cy="40" r="2.5" fill="rgba(0,218,243,0.5)"/>
+</svg>',
+
+'Владивосток': '<svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M4 56 Q16 50 28 56 Q40 62 52 56 Q64 50 76 56 L76 72 L4 72Z" fill="rgba(0,218,243,0.08)" stroke="#00daf3" stroke-width="1"/>
+  <circle cx="40" cy="22" r="7" fill="none" stroke="#00daf3" stroke-width="2"/>
+  <line x1="26" y1="16" x2="54" y2="16" stroke="#00daf3" stroke-width="2"/>
+  <line x1="40" y1="16" x2="40" y2="52" stroke="#00daf3" stroke-width="2"/>
+  <path d="M40 52 Q28 44 24 50" stroke="#00daf3" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path d="M40 52 Q52 44 56 50" stroke="#00daf3" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <circle cx="26" cy="16" r="2.5" fill="rgba(0,218,243,0.3)" stroke="#00daf3" stroke-width="1"/>
+  <circle cx="54" cy="16" r="2.5" fill="rgba(0,218,243,0.3)" stroke="#00daf3" stroke-width="1"/>
+</svg>',
+
+'Калининград': '<svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M4 58 Q20 52 40 58 Q60 64 76 58 L76 74 L4 74Z" fill="rgba(0,218,243,0.08)" stroke="#00daf3" stroke-width="1"/>
+  <rect x="34" y="50" width="12" height="10" rx="1" fill="rgba(0,218,243,0.12)" stroke="#00daf3" stroke-width="1.3"/>
+  <path d="M33 50 L36 18 L44 18 L47 50Z" fill="rgba(0,218,243,0.1)" stroke="#00daf3" stroke-width="1.3" stroke-linejoin="round"/>
+  <rect x="34" y="12" width="12" height="8" rx="2" fill="rgba(0,218,243,0.2)" stroke="#00daf3" stroke-width="1.3"/>
+  <polygon points="40,6 33,12 47,12" fill="rgba(0,218,243,0.25)" stroke="#00daf3" stroke-width="1.2" stroke-linejoin="round"/>
+  <circle cx="40" cy="16" r="3" fill="rgba(245,158,11,0.6)"/>
+</svg>',
+
+'Самара': '<svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M34 70 Q36 58 33 50 Q38 56 40 48 Q42 56 47 50 Q44 58 46 70Z" fill="rgba(245,158,11,0.2)" stroke="#f59e0b" stroke-width="1"/>
+  <path d="M32 48 L32 22 Q32 8 40 6 Q48 8 48 22 L48 48Z" fill="rgba(0,218,243,0.1)" stroke="#00daf3" stroke-width="1.5"/>
+  <circle cx="40" cy="30" r="5" fill="rgba(0,218,243,0.18)" stroke="#00daf3" stroke-width="1.5"/>
+  <circle cx="40" cy="30" r="2.5" fill="rgba(0,218,243,0.4)"/>
+</svg>',
+
+'Камчатка': '<svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="4" y="62" width="72" height="8" rx="3" fill="rgba(0,218,243,0.08)" stroke="#00daf3" stroke-width="1"/>
+  <polygon points="40,10 10,62 70,62" fill="rgba(0,218,243,0.08)" stroke="#00daf3" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="40,10 30,32 50,32" fill="rgba(255,255,255,0.35)" stroke="rgba(255,255,255,0.5)" stroke-width="1" stroke-linejoin="round"/>
+  <ellipse cx="40" cy="12" rx="5" ry="3" fill="rgba(245,158,11,0.4)" stroke="#f59e0b" stroke-width="1.2"/>
+  <path d="M38 10 Q32 4 36 0" stroke="rgba(148,163,184,0.5)" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path d="M40 8 Q40 2 44 0" stroke="rgba(148,163,184,0.45)" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path d="M42 10 Q48 4 46 0" stroke="rgba(148,163,184,0.4)" stroke-width="2" fill="none" stroke-linecap="round"/>
+</svg>'
+
+    } %}
+
+    {% for city in cities %}
+    <div class="city-item arc-card">
+      <a href="{{ url_for('weather', city=city) }}" class="city-card">
+        <div class="city-svg" style="display:flex;justify-content:center">
+          {{ city_svgs.get(city, '<svg viewBox="0 0 80 80" fill="none"><rect x="20" y="20" width="40" height="40" rx="8" stroke="#00daf3" stroke-width="1.5" fill="rgba(0,218,243,0.08)"/></svg>') | safe }}
+        </div>
+        <div class="city-name">{{ city }}</div>
+      </a>
+    </div>
+    {% endfor %}
+
+  </div>
+</main>
+
+<footer>
+  <small>Данные предоставлены <a href="https://openweathermap.org" target="_blank" rel="noopener">OpenWeatherMap</a></small>
+</footer>
+
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  const carousel  = document.getElementById('arcCarousel');
+  const allCards  = Array.from(carousel.querySelectorAll('.arc-card'));
+  const searchInput = document.getElementById('searchInput');
+
+  const MID = (allCards.length - 1) / 2;
+  let angleOffset = MID;
+  let targetAngle = MID;
+
+  function layout() {
+    const cw = carousel.offsetWidth;
+    const ch = carousel.offsetHeight;
+    const cx = cw / 2;
+    const cy = ch * 0.48;
+    const vc = allCards.filter(c => c.style.display !== 'none');
+    const N  = vc.length;
+    const ANGLE_STEP = (2 * Math.PI) / N;
+
+    /* Естественный радиус: карточки не перекрывают друг друга */
+    const CARD_DIAG = Math.sqrt(178 * 178 + 165 * 165) + 12;
+    const R_natural = CARD_DIAG / (2 * Math.sin(Math.PI / N));
+
+    /* Минимальный радиус: карточки не заходят на центральный логотип */
+    const logoEl   = document.getElementById('arcLogo');
+    const logoHalf = logoEl ? logoEl.offsetWidth / 2 : 220;
+    const CARD_HALF = 95;
+    const GAP       = 24;
+    const R_min = logoHalf + CARD_HALF + GAP;
+
+    /* Максимальный радиус: карточки не выходят за край экрана */
+    const R_max = cw / 2 - CARD_HALF - 8;
+
+    const R = Math.min(R_natural, Math.max(R_max, R_min));
+
+    vc.forEach((card, i) => {
+      const theta  = (i - angleOffset) * ANGLE_STEP;
+      const x      = cx + R * Math.sin(theta);
+      const y      = cy - R * Math.cos(theta);
+      const rotDeg = theta * (180 / Math.PI);
+      const zIdx   = Math.round(20 * (1 + Math.cos(theta)) / 2);
+      card.style.left      = x + 'px';
+      card.style.top       = y + 'px';
+      card.style.transform = `translate(-50%, -50%) rotate(${rotDeg}deg)`;
+      card.style.opacity   = '1';
+      card.style.zIndex    = zIdx;
+      card.style.pointerEvents = '';
+    });
+  }
+
+  function animate() {
+    angleOffset += (targetAngle - angleOffset) * 0.12;
+    layout();
+    requestAnimationFrame(animate);
+  }
+
+  window.addEventListener('resize', layout);
+
+  carousel.addEventListener('wheel', e => {
+    e.preventDefault();
+    targetAngle += e.deltaY * 0.008;
+  }, { passive: false });
+
+  /* Поиск — выпадающий список */
+  const dropdown = document.getElementById('searchDropdown');
+  const cities = allCards.map(c => ({
+    name: c.querySelector('.city-name').textContent.trim(),
+    url:  c.querySelector('a').href
+  }));
+
+  function showDropdown(query) {
+    if (!query) { dropdown.style.display = 'none'; return; }
+    const matches = cities.filter(c => c.name.toLowerCase().includes(query.toLowerCase()));
+    if (!matches.length) {
+      dropdown.innerHTML = '<div style="padding:14px 18px;font-size:0.82rem;color:var(--outline)">Город не найден</div>';
+    } else {
+      dropdown.innerHTML = matches.map((c, i) => `
+        <a href="${c.url}" onclick="document.getElementById('loading-overlay').classList.add('visible')"
+           style="display:flex;align-items:center;gap:10px;padding:12px 18px;
+                  color:var(--text-muted);text-decoration:none;font-size:0.88rem;
+                  border-top:${i > 0 ? '1px solid rgba(60,74,70,0.2)' : 'none'};
+                  transition:background 0.15s"
+           onmouseenter="this.style.background='rgba(0,218,243,0.07)'"
+           onmouseleave="this.style.background='transparent'">
+          <span class="material-symbols-outlined" style="font-size:15px;color:var(--primary);font-variation-settings:'FILL' 1,'wght' 300,'GRAD' 0,'opsz' 20">location_city</span>
+          ${c.name}
+        </a>`).join('');
+    }
+    dropdown.style.display = 'block';
+  }
+
+  searchInput.addEventListener('input', function() { showDropdown(this.value.trim()); });
+  searchInput.addEventListener('focus', function() { if (this.value.trim()) showDropdown(this.value.trim()); });
+  document.addEventListener('click', function(e) {
+    if (!e.target.closest('.arc-search')) dropdown.style.display = 'none';
+  });
+
+  /* Лоадер при клике на карточку */
+  const overlay = document.getElementById('loading-overlay');
+  document.querySelectorAll('.city-card').forEach(card => {
+    card.addEventListener('click', () => overlay.classList.add('visible'));
+  });
+
+  animate();
+
+  /* Живые часы */
+  (function() {
+    var el = document.getElementById('indexClock');
+    function tick() {
+      var now = new Date();
+      el.textContent = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+    }
+    tick();
+    setInterval(tick, 10000);
+  })();
+</script>
+</body>
+</html>
