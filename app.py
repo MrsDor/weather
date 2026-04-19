@@ -36,7 +36,13 @@ REQUEST_TIMEOUT = 8  # таймаут запросов к API, секунды
 # ──────────────────────────────────────────────
 # Инициализация приложения
 # ──────────────────────────────────────────────
-app = Flask(__name__)
+import os as _os
+_base_dir = _os.path.dirname(_os.path.abspath(__file__))
+app = Flask(
+    __name__,
+    template_folder=_os.path.join(_base_dir, "templates"),
+    static_folder=_os.path.join(_base_dir, "static"),
+)
 
 logging.basicConfig(
     level=logging.INFO,
